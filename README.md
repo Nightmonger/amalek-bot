@@ -1,6 +1,6 @@
 # amalek-bot (אמלק)
 
-A WhatsApp group bot with one job: when someone writes `!אמלק 6`, it replies with a summary of the group's last 6 hours. It's built for Hebrew groups, but the summary comes back in whatever language the group writes in.
+A WhatsApp group bot with one job: when someone writes `!אמלק 6`, it replies with a summary of the group's last 6 hours. It's built for Hebrew groups, but the summary comes back in whatever language the group writes in. Summaries are written by **Claude** or **Google Gemini**, and you choose which one in `.env`.
 
 ## Usage in a group
 
@@ -16,21 +16,23 @@ Anyone in the group can ask. You can go back up to 48 hours, and a group can get
 
 - **WhatsApp connection:** [Baileys](https://github.com/WhiskeySockets/Baileys) links the bot to a regular WhatsApp account as a "linked device", the same way WhatsApp Web does. Baileys is unofficial, so WhatsApp can ban the number. A bot that only answers when asked is low risk, but **use a spare number, not your personal one**. (Meta's official Cloud API can't join existing groups.)
 - **Storage:** WhatsApp doesn't give a bot past history, so the bot saves group messages as they arrive in a local SQLite database (`data/messages.db`): sender name, time, text, and placeholders such as `[תמונה]` or `[הודעה קולית]` for media. Edits and deletions are applied, and messages older than 72 hours are deleted. A summary can only cover the time since the bot joined the group.
-- **Summary:** the messages go to Claude (`claude-opus-5-5` by default) with a prompt asking for a short summary formatted for WhatsApp. The summary covers topics, decisions, plans and open questions.
+- **Summary:** the messages go to the AI provider you chose, with a prompt asking for a short summary formatted for WhatsApp. The summary covers topics, decisions, plans and open questions.
+  - **Claude** (`claude-opus-5-5` by default) is paid per use. A typical summary costs a few cents.
+  - **Gemini** (`gemini-flash-latest` by default, which always points at Google's newest Flash model) has a [free tier](https://ai.google.dev/gemini-api/docs/rate-limits). The free tier has daily request limits, and Google may use free-tier data to improve its products.
 
-> **Privacy:** group messages are stored on your server and sent to Anthropic's API to be summarized. Let the group know the bot is there.
+> **Privacy:** group messages are stored on your server and sent to Anthropic or Google to be summarized. Let the group know the bot is there.
 
 ## Setup
 
 You need:
 
 - a spare phone number with WhatsApp installed
-- an [Anthropic API key](https://console.anthropic.com)
+- an AI API key: either an [Anthropic API key](https://console.anthropic.com) for Claude, or a free [Gemini API key](https://aistudio.google.com/apikey)
 - a small always-on server with Docker. Any cheap VPS works: 1 vCPU and 1 GB RAM is plenty.
 
 ```bash
 git clone <this repo> amalek-bot && cd amalek-bot
-cp .env.example .env        # then fill in ANTHROPIC_API_KEY
+cp .env.example .env        # then fill in ANTHROPIC_API_KEY or GEMINI_API_KEY
 docker compose up -d --build
 docker compose logs -f      # shows the QR code
 ```
@@ -54,14 +56,16 @@ You need Node.js 20 or newer.
 ```bash
 npm ci
 npm run build
-ANTHROPIC_API_KEY=... npm start
+GEMINI_API_KEY=... npm start   # or ANTHROPIC_API_KEY=...
 ```
 
 ## Configuration (`.env`)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | (required) | Anthropic API key |
+| `ANTHROPIC_API_KEY` | empty | Anthropic API key (for Claude) |
+| `GEMINI_API_KEY` | empty | Google AI Studio key (for Gemini) |
+| `SUMMARY_PROVIDER` | auto | `claude` or `gemini`. If empty, the bot uses whichever key is set, and Claude if both are |
 | `PAIRING_PHONE` | empty | Link with a pairing code for this number instead of a QR code |
 | `TRIGGER` | `!אמלק` | Command word |
 | `DEFAULT_HOURS` | `12` | Hours to summarize when no number is given |
@@ -69,6 +73,7 @@ ANTHROPIC_API_KEY=... npm start
 | `COOLDOWN_SECONDS` | `120` | Minimum time between summaries in one group |
 | `RETENTION_HOURS` | `72` | How long messages are kept |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Claude model used for summaries |
+| `GEMINI_MODEL` | `gemini-flash-latest` | Gemini model used for summaries |
 | `TIME_ZONE` | `Asia/Jerusalem` | Time zone shown to the model |
 | `MAX_TRANSCRIPT_CHARS` | `300000` | Cap on the transcript size; the oldest messages are dropped first |
 

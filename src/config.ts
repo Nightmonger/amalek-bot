@@ -21,7 +21,9 @@ export const config = {
   cooldownSeconds: num("COOLDOWN_SECONDS", 120),
   /** Messages older than this are deleted from the database. */
   retentionHours: num("RETENTION_HOURS", 72),
-  model: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
+  claudeModel: process.env.CLAUDE_MODEL ?? "claude-opus-5-5",
+  /** "gemini-flash-latest" always points at Google's newest Flash model. */
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-flash-latest",
   /** Time zone used to show message times to Claude. */
   timeZone: process.env.TIME_ZONE ?? "Asia/Jerusalem",
   /** Upper bound on transcript size sent to Claude, in characters. */

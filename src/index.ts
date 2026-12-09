@@ -14,7 +14,7 @@ import { parseCommand } from "./command.js";
 import { config } from "./config.js";
 import { MessageStore } from "./db.js";
 import { bodyText, extract } from "./extract.js";
-import { Summarizer } from "./summarize.js";
+import { createSummarizer } from "./providers/index.js";
 import { buildTranscript } from "./transcript.js";
 
 const logger = pino({ level: config.logLevel });
@@ -30,13 +30,11 @@ function hoursLabel(hours: number): string {
 }
 
 async function main(): Promise<void> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new Error("ANTHROPIC_API_KEY is not set");
-  }
   fs.mkdirSync(config.dataDir, { recursive: true });
 
   const store = new MessageStore(config.dataDir);
-  const summarizer = new Summarizer(config.model);
+  const summarizer = createSummarizer(config);
+  logger.info(`Summaries by ${summarizer.name}`);
   const { state, saveCreds, close: closeAuth } = await useSqliteAuthState({
     dbPath: path.join(config.dataDir, "auth.db"),
   });
