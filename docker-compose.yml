@@ -1,7 +1,15 @@
 services:
   amalek-bot:
-    build: .
+    image: ghcr.io/nightmonger/amalek-bot:latest
     restart: unless-stopped
     env_file: .env
     volumes:
-      - ./data:/data
+      - amalek-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  amalek-data:

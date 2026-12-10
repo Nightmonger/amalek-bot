@@ -30,24 +30,42 @@ You need:
 - an AI API key: either an [Anthropic API key](https://console.anthropic.com) for Claude, or a free [Gemini API key](https://aistudio.google.com/apikey)
 - a small always-on server with Docker. Any cheap VPS works: 1 vCPU and 1 GB RAM is plenty.
 
+A ready-made Docker image for both x86 and ARM servers is built by GitHub Actions on every push to `main` and published as `ghcr.io/nightmonger/amalek-bot:latest`. The server doesn't need the source code, only two files: `docker-compose.yml` and `.env`.
+
 ```bash
-git clone <this repo> amalek-bot && cd amalek-bot
-cp .env.example .env        # then fill in ANTHROPIC_API_KEY or GEMINI_API_KEY
-docker compose up -d --build
-docker compose logs -f      # shows the QR code
+mkdir amalek-bot && cd amalek-bot
+curl -fsSLO https://raw.githubusercontent.com/Nightmonger/amalek-bot/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/Nightmonger/amalek-bot/main/.env.example -o .env
+nano .env                   # fill in GEMINI_API_KEY or ANTHROPIC_API_KEY
+docker compose pull
+docker compose up -d
+docker compose logs -f      # shows the QR code (Ctrl+C to stop watching)
 ```
 
 On the bot's phone, open WhatsApp > **Linked devices** > **Link a device** and scan the QR code from the logs.
 
 If you can't scan a QR code from the server logs, link with a pairing code instead:
 
-1. Set `PAIRING_PHONE` in `.env` (digits only, with country code, e.g. `9725XXXXXXXX`) and restart.
-2. The logs print an 8-character code.
-3. On the phone, choose **Link with phone number instead** and enter the code.
+1. Set `PAIRING_PHONE` in `.env` (digits only, with country code, e.g. `9725XXXXXXXX`).
+2. Run `docker compose up -d` again.
+3. The logs print an 8-character code.
+4. On the phone, choose **Link with phone number instead** and enter the code.
 
-The session is saved in `data/auth.db`, so restarts don't need a new scan. Then add the bot's number to your groups.
+The WhatsApp session and the stored messages live in the `amalek-data` Docker volume, so restarts don't need a new scan. Then add the bot's number to your groups.
 
-If WhatsApp logs the bot out, delete `data/auth.db` and link again.
+**Updating** to the latest version:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+**If WhatsApp logs the bot out**, link it again from scratch. This also deletes the stored messages.
+
+```bash
+docker compose down -v && docker compose up -d
+```
+
+To build the image yourself instead of pulling it, run `docker build -t ghcr.io/nightmonger/amalek-bot:latest .` from a clone of the repo.
 
 ### Running without Docker
 
